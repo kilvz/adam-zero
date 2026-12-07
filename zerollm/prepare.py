@@ -25,23 +25,30 @@ def main(argv=None):
                    help="Total MB sampled across all corpora for BPE training.")
     p.add_argument("--max-mb", type=int, default=0, help="0 = whole file")
     p.add_argument("--tokenizer-out", default=None)
+    p.add_argument("--tokenizer-in", default=None,
+                   help="Reuse an existing tokenizer instead of training a new one "
+                        "(keeps token ids compatible with an in-progress run).")
     args = p.parse_args(argv)
 
     os.makedirs(args.out_dir, exist_ok=True)
     tok_path = args.tokenizer_out or os.path.join(args.out_dir, "tokenizer.json")
 
-    # Balanced sample: equal share per corpus, so every language/style gets merges.
-    per_file = max(1, args.tokenizer_sample_mb // max(1, len(args.corpus)))
-    chunks = []
-    for path in args.corpus:
-        chunk = read_prefix(path, per_file * 1024 * 1024)
-        chunks.append(chunk)
-        print(f"sampled {len(chunk)/1e6:.1f} MB from {path}", flush=True)
-    sample = "\n".join(chunks)
-    print(f"training BPE (vocab={args.vocab_size}) on {len(sample)/1e6:.1f} MB", flush=True)
-    tokenizer = BPETokenizer().train(sample, vocab_size=args.vocab_size)
-    tokenizer.save(tok_path)
-    print(f"saved {tok_path}", flush=True)
+    if args.tokenizer_in:
+        tokenizer = BPETokenizer.load(args.tokenizer_in)
+        print(f"reusing tokenizer {args.tokenizer_in} (vocab={len(tokenizer)})", flush=True)
+    else:
+        # Balanced sample: equal share per corpus, so every language/style gets merges.
+        per_file = max(1, args.tokenizer_sample_mb // max(1, len(args.corpus)))
+        chunks = []
+        for path in args.corpus:
+            chunk = read_prefix(path, per_file * 1024 * 1024)
+            chunks.append(chunk)
+            print(f"sampled {len(chunk)/1e6:.1f} MB from {path}", flush=True)
+        sample = "\n".join(chunks)
+        print(f"training BPE (vocab={args.vocab_size}) on {len(sample)/1e6:.1f} MB", flush=True)
+        tokenizer = BPETokenizer().train(sample, vocab_size=args.vocab_size)
+        tokenizer.save(tok_path)
+        print(f"saved {tok_path}", flush=True)
 
     max_bytes = args.max_mb * 1024 * 1024 if args.max_mb else None
     total = 0

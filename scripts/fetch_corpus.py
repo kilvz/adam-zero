@@ -25,6 +25,7 @@ ENGLISH = {
     "asv": ("eng-asv", "ASV"),
     "web": ("eng-web", "WEB"),
     "webbe": ("eng-webbe", "WEBBE"),
+    "rv": ("eng-rv", "RV"),
 }
 
 BOOKS = {

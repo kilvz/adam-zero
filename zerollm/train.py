@@ -60,6 +60,7 @@ def main(argv=None):
     p.add_argument("--eval-batches", type=int, default=20)
     p.add_argument("--save-interval", type=int, default=500)
     p.add_argument("--sample-interval", type=int, default=0)
+    p.add_argument("--sample-prompt", default="In the beginning God created")
     p.add_argument("--log-interval", type=int, default=10)
     p.add_argument("--d-model", type=int, default=512)
     p.add_argument("--n-layer", type=int, default=8)
@@ -122,7 +123,7 @@ def main(argv=None):
     dtype_map = {"bf16": torch.bfloat16, "fp16": torch.float16, "fp32": torch.float32}
     amp_dtype = dtype_map[args.dtype]
     use_amp = args.dtype != "fp32" and args.device.startswith("cuda")
-    scaler = torch.cuda.amp.GradScaler(enabled=args.dtype == "fp16")
+    scaler = torch.amp.GradScaler("cuda", enabled=args.dtype == "fp16")
 
 
     @torch.no_grad()
@@ -200,7 +201,7 @@ def main(argv=None):
 
         if args.sample_interval and (step + 1) % args.sample_interval == 0:
             model.eval()
-            ids = torch.tensor([tokenizer.encode("Once upon a time")], device=args.device)
+            ids = torch.tensor([tokenizer.encode(args.sample_prompt)], device=args.device)
             out = model.generate(ids, max_new_tokens=120, temperature=0.8, top_p=0.9)
             print("--- sample ---\n" + tokenizer.decode(out[0]) + "\n--------------", flush=True)
             model.train()
