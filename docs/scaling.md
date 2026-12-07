@@ -58,10 +58,16 @@ book/document (never by random line — that leaks near-duplicates).
 Held-out: 1–2% per source, plus whole books/documents to measure generalisation
 rather than memorisation.
 
-`scripts/fetch_corpus.py` currently fetches only the Bible. A FineWeb/Wikipedia
-fetcher is intentionally **not** committed: it is a multi-GB download and a
-licensing decision, not a code change. Use the existing `zerollm.prepare` CLI
-after concatenating your sources into `train.txt` / `val.txt`.
+`scripts/fetch_fineweb.py` streams a FineWeb-Edu slice to plain text
+(`pip install datasets` first). It stops at a character budget and never keeps
+the full dataset on disk:
+
+```bash
+python scripts/fetch_fineweb.py --target-tokens 1.5e9 --out data-150m/fineweb.txt
+```
+
+Mix it with the Bible corpus and any Indonesian sources you have, split by
+document (not by line), then run `zerollm.prepare` into `data-150m/`.
 
 ## 4. Training command (150M)
 
