@@ -180,12 +180,35 @@ class ZeroLM(nn.Module):
             n -= self.wte.weight.numel()
         return n
 
-    def forward(self, input_ids, attention_mask=None, labels=None,
-                use_cache=False, **kwargs):
+    def forward(self, input_ids=None, attention_mask=None, labels=None,
+                use_cache=False, prefix_embeds=None, **kwargs):
+        if input_ids is None:
+            raise ValueError("input_ids is required")
         B, T = input_ids.shape
         if T > self.config.max_seq_len:
             raise ValueError(f"sequence length {T} exceeds max_seq_len {self.config.max_seq_len}")
-        x = self.drop(self.wte(input_ids))
+        if prefix_embeds is not None:
+            k = prefix_embeds.size(1)
+            if k >= self.config.max_seq_len:
+                raise ValueError("media prefix exceeds max_seq_len")
+            # Keep the tail of the text so media + text fit the context.
+            keep = self.config.max_seq_len - k
+            if T > keep:
+                input_ids = input_ids[:, -keep:]
+                if labels is not None:
+                    labels = labels[:, -keep:]
+                T = keep
+            prefix_embeds = prefix_embeds.to(dtype=self.dtype, device=self.device)
+            if labels is not None:
+                media_labels = torch.full(
+                    (B, k), -100, dtype=labels.dtype, device=labels.device,
+                )
+                labels = torch.cat([media_labels, labels], dim=1)
+            x = torch.cat([prefix_embeds, self.wte(input_ids)], dim=1)
+            T = x.size(1)
+        else:
+            x = self.wte(input_ids)
+        x = self.drop(x)
         for block in self.blocks:
             x = block(x, self.cos, self.sin)
         logits = self.lm_head(self.ln_f(x))
@@ -204,7 +227,8 @@ class ZeroLM(nn.Module):
                  temperature=0.8, top_p=0.9, top_k=None, do_sample=True,
                  repetition_penalty=None, eos_token_id=None, pad_token_id=None,
                  streamer=None, stopping_criteria=None,
-                 output_scores=False, return_dict_in_generate=False, **kwargs):
+                 output_scores=False, return_dict_in_generate=False,
+                 prefix_embeds=None, **kwargs):
         """Hand-rolled sampler (temperature / top-k / top-p / repetition penalty)."""
         if input_ids is None:
             raise ValueError("input_ids is required")
@@ -215,8 +239,13 @@ class ZeroLM(nn.Module):
         scores = []
         finished = torch.zeros(input_ids.size(0), dtype=torch.bool, device=device)
         for _ in range(max_new_tokens):
-            ctx = generated[:, -self.config.max_seq_len:]
-            out = self.forward(ctx, attention_mask=None)
+            if prefix_embeds is not None:
+                keep = self.config.max_seq_len - prefix_embeds.size(1)
+                ctx = generated[:, -keep:]
+                out = self.forward(ctx, attention_mask=None, prefix_embeds=prefix_embeds)
+            else:
+                ctx = generated[:, -self.config.max_seq_len:]
+                out = self.forward(ctx, attention_mask=None)
             logits = out.logits[:, -1, :].float()
 
             if repetition_penalty and repetition_penalty != 1.0:

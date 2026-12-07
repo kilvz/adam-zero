@@ -30,8 +30,14 @@ def is_zero_model_dir(path: str | None) -> bool:
 
 
 def load_zero_model(path: str, device: str = "cuda",
-                    dtype: torch.dtype = torch.bfloat16):
-    """Load an exported ZeroLM directory -> (model, tokenizer)."""
+                    dtype: torch.dtype | None = None):
+    """Load an exported ZeroLM directory -> (model, tokenizer).
+
+    On CPU, bf16 matmuls are emulated and ~20x slower than fp32; default to
+    float32 there and bf16 on CUDA.
+    """
+    if dtype is None:
+        dtype = torch.bfloat16 if str(device).startswith("cuda") else torch.float32
     if not is_zero_model_dir(path):
         raise FileNotFoundError(f"{path} is not a ZeroLM model dir "
                                 f"(need {', '.join(REQUIRED_FILES)})")
@@ -45,6 +51,10 @@ def load_zero_model(path: str, device: str = "cuda",
     model.to(device=device, dtype=dtype)
     model.eval()
     tokenizer = BPETokenizer.load(os.path.join(path, ZERO_TOKENIZER))
+    mm_path = os.path.join(path, "mm.pt")
+    if os.path.isfile(mm_path):
+        from .multimodal import load_projectors
+        load_projectors(model, mm_path)
     return model, tokenizer
 
 
