@@ -72,8 +72,6 @@ class TokenDataset:
             torch.from_numpy(np.asarray(self.tokens[i: i + self.block_size], dtype=np.int64))
             for i in ix.tolist()
         ])
-        y = torch.stack([
-            torch.from_numpy(np.asarray(self.tokens[i + 1: i + 1 + self.block_size], dtype=np.int64))
-            for i in ix.tolist()
-        ])
-        return x.to(self.device, non_blocking=True), y.to(self.device, non_blocking=True)
+        # Targets equal the inputs: ZeroLM.forward applies the standard
+        # next-token shift internally (labels[:, 1:] vs logits[:, :-1]).
+        return x.to(self.device, non_blocking=True), x.to(self.device, non_blocking=True)
