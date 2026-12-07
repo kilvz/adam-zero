@@ -23,4 +23,4 @@ adam-zero-train = "zerollm.train:main"
 adam-zero-generate = "zerollm.generate:main"
 
 [tool.setuptools.packages.find]
-include = ["zerollm*"]
+include = ["zerollm*", "adam_zero*"]

@@ -19,8 +19,12 @@ class LoRALinear(nn.Module):
         self.base = base
         self.r = r
         self.scaling = alpha / r
-        self.lora_A = nn.Linear(base.in_features, r, bias=False)
-        self.lora_B = nn.Linear(r, base.out_features, bias=False)
+        self.lora_A = nn.Linear(base.in_features, r, bias=False).to(
+            device=base.weight.device, dtype=base.weight.dtype,
+        )
+        self.lora_B = nn.Linear(r, base.out_features, bias=False).to(
+            device=base.weight.device, dtype=base.weight.dtype,
+        )
         nn.init.kaiming_uniform_(self.lora_A.weight, a=math.sqrt(5))
         nn.init.zeros_(self.lora_B.weight)
         for p in self.base.parameters():
