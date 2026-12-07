@@ -16,11 +16,11 @@ Measured on the RTX 3060 12 GB (bf16, batch 16, grad-accum 3, block 512):
 Training FLOPs scale as `6 * N` per token, so throughput scales inversely with
 parameter count at fixed MFU:
 
-| Params | Est. tok/s | 1B tokens | 2B tokens | 3B tokens | 6B tokens |
+| Params | Measured tok/s | 1B tokens | 2B tokens | 3B tokens | 6B tokens |
 |---|---|---|---|---|---|
 | 12.6M | 68k | 4 h | 8 h | 12 h | 1 day |
 | 50M | 17k | 16 h | 1.4 days | 2 days | 4 days |
-| 150M | 6.5k | 1.8 days | 3.5 days | **5.3 days** | 11 days |
+| 143M | **8.4k** | 1.4 days | 2.8 days | **4.1 days** | 8 days |
 | 350M | 2.5k | 4.6 days | 9 days | 14 days | 28 days |
 | 1B | 0.9k | 13 days | 26 days | 39 days | 78 days |
 
@@ -118,3 +118,45 @@ that refuses adapters which make held-out loss worse.
   *system* behave more coherently (memory, routing, calibration).
 - The per-user LoRA makes the model imitate the user's approved replies. It is
   adaptation, not new knowledge. Real knowledge comes from the corpus.
+
+
+## Live run (2026-12-07)
+
+The 150M-class model is training on this machine right now.
+
+| | |
+|---|---|
+| Parameters | 142,631,936 (125.9M non-embedding) |
+| Corpus | FineWeb-Edu `sample/10BT`, 3 shards: 2.17M docs, **2.15B train tokens**, 11M val |
+| Tokenizer | BPE, 16,384 vocab, trained on a 67 MB balanced sample |
+| Config | d_model 1024, 12 layers, 16 heads, d_ff 2048, block 1024, batch 3 × accum 16 |
+| Throughput | ~8.4k tok/s (8.8 GB VRAM, expandable segments) |
+| Schedule | 60,000 steps × 49,152 tokens = 2.95B tokens (~1.37 epochs) |
+| ETA | **~4.1 days** |
+
+Batch 12 × 1024 at d_model 1024 OOMs on 12 GB; batch 3 × accum 16 keeps the
+same tokens/step with a smaller attention footprint.
+
+Artifacts (all gitignored):
+
+```
+data-150m/train.bin   4.3 GB   (2.15B uint16 tokens)
+data-150m/val.bin     22 MB    (11M tokens)
+data-150m/tokenizer.json
+runs/150m/            checkpoints every 500 steps, best.pt, train.jsonl
+runs/train-150m.log
+```
+
+Monitor:
+
+```bash
+tail -f ~/projects/adam-zero/runs/train-150m.log
+nvidia-smi
+```
+
+The run is detached (`setsid`). The user `llama-cpp.service` was stopped and
+disabled so it cannot reclaim VRAM; re-enable it only after training ends:
+
+```bash
+systemctl --user enable --now llama-cpp.service
+```

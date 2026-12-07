@@ -6,7 +6,7 @@
 #   python -m zerollm.prepare --corpus data-150m/train.txt \
 #       --val-corpus data-150m/val.txt --out-dir data-150m --vocab-size 16384
 #
-# ~5-6 days on an RTX 3060. Resume with:  ./scripts/train_150m.sh --resume runs/150m/ckpt.pt
+# ~4 days on an RTX 3060 (measured: 142.6M params, 8.4k tok/s). Resume with:  ./scripts/train_150m.sh --resume runs/150m/ckpt.pt
 set -euo pipefail
 
 DATA_DIR="${DATA_DIR:-data-150m}"
@@ -17,13 +17,13 @@ python -m zerollm.train \
   --val-bin "$DATA_DIR/val.bin" \
   --tokenizer "$DATA_DIR/tokenizer.json" \
   --out-dir "$OUT_DIR" \
-  --d-model 768 \
+  --d-model 1024 \
   --n-layer 12 \
-  --n-head 12 \
+  --n-head 16 \
   --d-ff 2048 \
   --block-size 1024 \
-  --batch-size 12 \
-  --grad-accum 4 \
+  --batch-size 3 \
+  --grad-accum 16 \
   --lr 6e-4 \
   --min-lr 6e-5 \
   --warmup 2000 \
