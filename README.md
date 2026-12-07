@@ -136,7 +136,7 @@ now pins the contract (`y == x`, single shift inside `forward`).
 ## Plug into Project Adam
 
 ```bash
-pip install -e ~/projects/adam-zero        # exposes the `adam_zero` package
+pip install -e ~/projects/adam-zero        # exposes both `zerollm` and the `adam_zero` alias
 ```
 
 `config.yaml` in Project Adam:
@@ -156,6 +156,7 @@ The integration is a ~30-line patch in `Project-Adam/src/project_adam/agent.py` 
 ## Layout
 
 ```
+adam_zero/     import alias for Project Adam (`adam_zero.backend`, `adam_zero.lora`)
 zerollm/
   tokenizer.py   BPE trainer + HF-compatible shims
   model.py       GPT, RoPE, attention, sampler
@@ -166,6 +167,8 @@ zerollm/
   prepare.py     tokenizer + tokenization CLI
   generate.py    sampling / chat CLI
 scripts/fetch_corpus.py   eBible.org + TB fetch + book-aware train/val split
+scripts/train_150m.sh     ~150M / 3B-token recipe for one 12 GB GPU
+docs/scaling.md           from 12.6M to 150M: data, timings, honest expectations
 tests/                    11 tests: tokenizer, causality, generation, export
 ```
 
