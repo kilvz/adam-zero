@@ -18,7 +18,7 @@ $PY -m zerollm.train \
   --tokenizer data/tokenizer.json \
   --out-dir runs/bible-10m \
   --d-model 384 --n-layer 6 --n-head 6 --d-ff 1024 \
-  --steps 2200 --batch-size 16 --grad-accum 3 --block-size 512 \
+  --steps 3200 --batch-size 16 --grad-accum 3 --block-size 512 \
   --lr 7e-4 --min-lr 7e-5 --warmup 150 \
   --eval-interval 200 --save-interval 200 --sample-interval 400
 

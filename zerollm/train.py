@@ -83,6 +83,7 @@ def main(argv=None):
     start_step = 0
     if args.resume:
         model, ckpt = load_checkpoint(args.resume, map_location=args.device)
+        model.to(args.device)
         cfg = model.config
         start_step = int(ckpt.get("step", 0))
         best_val = ckpt.get("best_val")

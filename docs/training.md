@@ -9,18 +9,16 @@
 | d_ff (SwiGLU) | 1024 |
 | context | 512 |
 | batch | 16 × 512 × 3 accum = 24,576 tok/step |
-| steps | 2,200 |
-| tokens seen | ~54M (≈ 7.5 epochs over 7.2M) |
-| optimizer | AdamW, β=(0.9, 0.95), wd 0.1 |
-| LR | 7e-4 → 7e-5, cosine, 150 warmup |
+| tokens seen | ~152M (≈ 18 epochs over 8.4M) — 2,200 steps + 3,000 resumed, two schedules |
+| LR | 7e-4 → 7e-5 cosine (warmup 150), then 3e-4 → 3e-5 |
 | precision | bf16 autocast, fp32 softmax |
 | throughput | ~68k tok/s on RTX 3060 12 GB |
-| wall time | ~13 min |
+| wall time | ~37 min total |
 
 ## Reading the curves
 
 Train loss keeps falling while held-out-book loss rises after ~step 600: a
-12M model on 7.2M tokens memorizes. That is expected and desirable for a
+12M model on 8.4M tokens memorizes. That is expected and desirable for a
 Bible generator; `best.pt` tracks validation, `ckpt.pt` tracks raw training.
 
 If you want better generalization instead:
