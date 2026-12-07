@@ -26,6 +26,7 @@ def test_batch_matches_underlying_stream():
         ds = TokenDataset(path, block_size=16)
         x, _ = ds.get_batch(8, generator=torch.Generator().manual_seed(1))
         # Every row must be a contiguous run of the source token stream.
+        # data[i] = 3i + 1 is injective, so recover the start index from row[0].
         for row in x.tolist():
-            start = row[0]
+            start = (row[0] - 1) // 3
             assert row == data[start:start + 16].tolist()
